@@ -9,7 +9,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     container:
-      image: ps2dev/ps2dev:latest
+      image: ps2dev/ps2sdk-ports:latest
 
     steps:
       - name: Install dependencies
@@ -29,4 +29,3 @@ jobs:
         with:
           name: wLaunchELF-DS34-EXFAT
           path: "*.ELF"
-
