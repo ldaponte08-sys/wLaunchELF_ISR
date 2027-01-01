@@ -20,6 +20,7 @@ jobs:
 
       - name: Compile wLaunchELF
         run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git clean -xfd iop/ds34usb
           make DS34=1 EXFAT=1
 
@@ -28,3 +29,4 @@ jobs:
         with:
           name: wLaunchELF-DS34-EXFAT
           path: "*.ELF"
+
