@@ -8,24 +8,22 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    container:
-      image: ps2dev/ps2dev:v1.0
 
     steps:
-      - name: Install dependencies
-        run: apk add --no-cache git make gmp mpfr4 mpc1 || true
-
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Compile wLaunchELF
+      - name: Compile wLaunchELF inside Docker
         run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git clean -xfd iop/ds34usb
-          make DS34=1 EXFAT=1
+          docker run --rm -v "${{ github.workspace }}:/src" -w /src ps2dev/ps2dev:v1.0 sh -c "
+            git config --global --add safe.directory /src
+            git clean -xfd iop/ds34usb
+            make DS34=1 EXFAT=1
+          "
 
       - name: Upload ELF artifact
         uses: actions/upload-artifact@v4
         with:
           name: wLaunchELF-DS34-EXFAT
           path: "*.ELF"
+
