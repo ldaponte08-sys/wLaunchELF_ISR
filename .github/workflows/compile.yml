@@ -13,11 +13,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Clean prebuilt ds34usb
+        run: git clean -xfd iop/ds34usb
+
       - name: Compile wLaunchELF inside Docker
         run: |
           docker run --rm -v "${{ github.workspace }}:/src" -w /src ps2dev/ps2dev:v1.0 sh -c "
-            git config --global --add safe.directory /src
-            git clean -xfd iop/ds34usb
+            apk add --no-cache make
             make DS34=1 EXFAT=1
           "
 
@@ -26,4 +28,3 @@ jobs:
         with:
           name: wLaunchELF-DS34-EXFAT
           path: "*.ELF"
-
