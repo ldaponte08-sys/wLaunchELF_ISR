@@ -13,7 +13,7 @@ jobs:
 
     steps:
       - name: Install dependencies
-        run: apk add --no-cache git make
+        run: apk add --no-cache git make gmp mpfr4 mpc1
 
       - name: Checkout repository
         uses: actions/checkout@v4
