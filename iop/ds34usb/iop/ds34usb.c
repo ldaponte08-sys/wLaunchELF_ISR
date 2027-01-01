@@ -727,14 +727,9 @@ int ds34usb_init(u8 pads, u8 options)
     return 1;
 }
 
-extern struct irx_export_table _exp_ds34usb;
-
 int _start(int argc, char *argv[])
 {
     (void)argc;
     (void)argv;
-    if (RegisterLibraryEntries(&_exp_ds34usb) != 0) {
-        return MODULE_NO_RESIDENT_END;
-    }
     return MODULE_RESIDENT_END;
 }
