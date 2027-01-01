@@ -2,15 +2,14 @@
 #define _DS34USB_H_
 
 #include "irx.h"
-#include "ds34common.h"
 
-#ifndef GUITAR_HERO_PS3_PID
+#define SONY_VID            0x054C
+#define DS34_VID            0x054C
+#define DS3_PID             0x0268
+#define DS4_PID             0x05C4
+#define DS4_PID_SLIM        0x09CC
 #define GUITAR_HERO_PS3_PID 0x0100
-#endif
-
-#ifndef ROCK_BAND_PS3_PID
-#define ROCK_BAND_PS3_PID 0x0200
-#endif
+#define ROCK_BAND_PS3_PID   0x0200
 
 #define DS3       0
 #define DS4       1
@@ -21,6 +20,119 @@
 #define MODEL_PS2    3
 
 #define MAX_BUFFER_SIZE 64
+
+struct ds2report {
+    u8 ButtonStateL;
+    u8 ButtonStateH;
+    u8 RightStickX;
+    u8 RightStickY;
+    u8 LeftStickX;
+    u8 LeftStickY;
+    u8 PressureRight;
+    u8 PressureLeft;
+    u8 PressureUp;
+    u8 PressureDown;
+    u8 PressureTriangle;
+    u8 PressureCircle;
+    u8 PressureCross;
+    u8 PressureSquare;
+    u8 PressureL1;
+    u8 PressureR1;
+    u8 PressureL2;
+    u8 PressureR2;
+} __attribute__((packed));
+
+struct ds3report {
+    u8 ButtonStateL;
+    u8 ButtonStateH;
+    u8 PSButton : 1;
+    u8 : 7;
+    u8 : 8;
+    u8 LeftStickX;
+    u8 LeftStickY;
+    u8 RightStickX;
+    u8 RightStickY;
+    u8 : 8;
+    u8 : 8;
+    u8 : 8;
+    u8 : 8;
+    u8 PressureUp;
+    u8 PressureRight;
+    u8 PressureDown;
+    u8 PressureLeft;
+    u8 PressureL2;
+    u8 PressureR2;
+    u8 PressureL1;
+    u8 PressureR1;
+    u8 PressureTriangle;
+    u8 PressureCircle;
+    u8 PressureCross;
+    u8 PressureSquare;
+    u8 : 8;
+    u8 : 8;
+    u8 : 8;
+    u8 Power;
+    u8 Status;
+    u8 : 8;
+    u8 : 8;
+    u8 : 8;
+    u8 : 8;
+    u8 : 8;
+    u8 : 8;
+    u8 : 8;
+    u8 : 8;
+    u8 : 8;
+    u8 : 8;
+} __attribute__((packed));
+
+struct ds4report {
+    u8 ReportID;
+    u8 LeftStickX;
+    u8 LeftStickY;
+    u8 RightStickX;
+    u8 RightStickY;
+    u8 Dpad : 4;
+    u8 Square : 1;
+    u8 Cross : 1;
+    u8 Circle : 1;
+    u8 Triangle : 1;
+    u8 L1 : 1;
+    u8 R1 : 1;
+    u8 L2 : 1;
+    u8 R2 : 1;
+    u8 Share : 1;
+    u8 Options : 1;
+    u8 L3 : 1;
+    u8 R3 : 1;
+    u8 PSButton : 1;
+    u8 TPad : 1;
+    u8 Counter : 6;
+    u8 LeftTrigger;
+    u8 RightTrigger;
+    u16 Timestamp;
+    u8 Battery;
+    u8 : 8;
+    u8 : 8;
+    u8 : 8;
+    u8 : 8;
+    u8 : 8;
+    u8 : 8;
+    u8 : 8;
+    u8 : 8;
+    u8 : 8;
+    u8 : 8;
+    u8 : 8;
+    u8 : 8;
+    u8 : 8;
+    u8 : 8;
+    u8 : 8;
+    u8 : 8;
+    u8 Power : 4;
+    u8 Usb_plugged : 1;
+    u8 Headphones : 1;
+    u8 Microphone : 1;
+    u8 : 1;
+} __attribute__((packed));
 
 struct ds3guitarreport {
     u8 ButtonStateL;
