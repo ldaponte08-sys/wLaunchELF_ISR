@@ -9,8 +9,6 @@ static volatile int usb_busy[2] = {0, 0};
 #include "thbase.h"
 #include "thsemap.h"
 #include "ds34usb.h"
-#include "sys_utils.h"
-#include "padmacro.h"
 
 #ifdef DEBUG
 #define DPRINTF(x...) printf(x)
@@ -25,6 +23,99 @@ static volatile int usb_busy[2] = {0, 0};
 #define DS4_EP_MAX_PKT 64
 
 #define MAX_PADS 4
+
+static const u8 ds4_dpad_to_ps2[16] = {
+    0xEF, // 0: Up
+    0xCF, // 1: Up+Right
+    0xDF, // 2: Right
+    0x9F, // 3: Down+Right
+    0xBF, // 4: Down
+    0x3F, // 5: Down+Left
+    0x7F, // 6: Left
+    0x6F, // 7: Up+Left
+    0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF
+};
+
+static void translate_pad_ds3(struct ds3report *in, struct ds2report *out, int have_led)
+{
+    (void)have_led;
+    out->ButtonStateL = ~in->ButtonStateL;
+    out->ButtonStateH = ~in->ButtonStateH;
+    out->RightStickX = in->RightStickX;
+    out->RightStickY = in->RightStickY;
+    out->LeftStickX = in->LeftStickX;
+    out->LeftStickY = in->LeftStickY;
+    out->PressureRight = in->PressureRight;
+    out->PressureLeft = in->PressureLeft;
+    out->PressureUp = in->PressureUp;
+    out->PressureDown = in->PressureDown;
+    out->PressureTriangle = in->PressureTriangle;
+    out->PressureCircle = in->PressureCircle;
+    out->PressureCross = in->PressureCross;
+    out->PressureSquare = in->PressureSquare;
+    out->PressureL1 = in->PressureL1;
+    out->PressureR1 = in->PressureR1;
+    out->PressureL2 = in->PressureL2;
+    out->PressureR2 = in->PressureR2;
+}
+
+static void translate_pad_ds4(struct ds4report *in, struct ds2report *out, int have_led)
+{
+    u8 btnL = ds4_dpad_to_ps2[in->Dpad & 0x0F];
+    u8 btnH = 0xFF;
+    (void)have_led;
+
+    if (in->Share)    btnL &= ~0x01;
+    if (in->L3)       btnL &= ~0x02;
+    if (in->R3)       btnL &= ~0x04;
+    if (in->Options)  btnL &= ~0x08;
+
+    if (in->L2)       btnH &= ~0x01;
+    if (in->R2)       btnH &= ~0x02;
+    if (in->L1)       btnH &= ~0x04;
+    if (in->R1)       btnH &= ~0x08;
+    if (in->Triangle) btnH &= ~0x10;
+    if (in->Circle)   btnH &= ~0x20;
+    if (in->Cross)    btnH &= ~0x40;
+    if (in->Square)   btnH &= ~0x80;
+
+    out->ButtonStateL = btnL;
+    out->ButtonStateH = btnH;
+    out->RightStickX = in->RightStickX;
+    out->RightStickY = in->RightStickY;
+    out->LeftStickX = in->LeftStickX;
+    out->LeftStickY = in->LeftStickY;
+
+    out->PressureRight    = !(btnL & 0x20) ? 0xFF : 0x00;
+    out->PressureLeft     = !(btnL & 0x80) ? 0xFF : 0x00;
+    out->PressureUp       = !(btnL & 0x10) ? 0xFF : 0x00;
+    out->PressureDown     = !(btnL & 0x40) ? 0xFF : 0x00;
+    out->PressureTriangle = in->Triangle ? 0xFF : 0x00;
+    out->PressureCircle   = in->Circle   ? 0xFF : 0x00;
+    out->PressureCross    = in->Cross    ? 0xFF : 0x00;
+    out->PressureSquare   = in->Square   ? 0xFF : 0x00;
+    out->PressureL1       = in->L1       ? 0xFF : 0x00;
+    out->PressureR1       = in->R1       ? 0xFF : 0x00;
+    out->PressureL2       = in->LeftTrigger;
+    out->PressureR2       = in->RightTrigger;
+}
+
+static void translate_pad_guitar(struct ds3guitarreport *in, struct ds2report *out, int is_gh)
+{
+    (void)is_gh;
+    out->ButtonStateL = ~in->ButtonStateL;
+    out->ButtonStateH = ~in->ButtonStateH;
+    out->RightStickX = in->RightStickX;
+    out->RightStickY = in->RightStickY;
+    out->LeftStickX = in->LeftStickX;
+    out->LeftStickY = in->LeftStickY;
+}
+
+static void padMacroPerform(struct ds2report *out, u8 ps_btn)
+{
+    (void)out;
+    (void)ps_btn;
+}
 
 static u8 output_01_report[] =
     {
@@ -235,7 +326,8 @@ static void usb_release(int pad)
     ds34pad[pad].interruptEndp = -1;
     ds34pad[pad].outEndp = -1;
     ds34pad[pad].devId = -1;
-    ds34pad[pad].status = DS34USB_STATE_DISCONNECTED; if (pad >= 0 && pad < 2) usb_busy[pad] = 0;
+    ds34pad[pad].status = DS34USB_STATE_DISCONNECTED;
+    if (pad >= 0 && pad < 2) usb_busy[pad] = 0;
 
     SignalSema(ds34pad[pad].sema);
 }
@@ -359,7 +451,7 @@ static void readReport(u8 *data, int pad_idx)
             translate_pad_ds3(report, &pad->ds2, 0);
             padMacroPerform(&pad->ds2, report->PSButton);
             if (report->PSButton) {
-                if (report->Select && (pad->btn_delay == MAX_DELAY)) {
+                if ((report->ButtonStateL & 0x01) && (pad->btn_delay == MAX_DELAY)) {
                     if (pad->analog_btn < 2)
                         pad->analog_btn = !pad->analog_btn;
 
@@ -517,7 +609,6 @@ int ds34usb_get_data(u8 *dst, int size, int port)
 {
     int ret = 0;
     int reqSize = (ds34pad[port].type == DS4) ? DS4_EP_MAX_PKT : MAX_BUFFER_SIZE;
-    
 
     WaitSema(ds34pad[port].sema);
 
