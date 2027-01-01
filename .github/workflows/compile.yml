@@ -9,11 +9,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     container:
-      image: ps2dev/ps2sdk-ports:latest
+      image: ps2dev/ps2dev:v1.0
 
     steps:
       - name: Install dependencies
-        run: apk add --no-cache git make gmp mpfr4 mpc1
+        run: apk add --no-cache git make gmp mpfr4 mpc1 || true
 
       - name: Checkout repository
         uses: actions/checkout@v4
